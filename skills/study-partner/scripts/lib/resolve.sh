@@ -16,12 +16,20 @@ STUDY_FORMAT_CURRENT=1
 
 registry_file() { printf '%s' "${STUDY_ROOTS:-$HOME/.study-roots}"; }
 
-# registry_lookup <name>: prints the config path for a registered study root, or nothing
-registry_lookup() {
-    f="$(registry_file)"
-    [ -f "$f" ] || return 0
-    sed -n "s/^$1=//p" "$f" | head -1
+# kv_get <file> <key>: the value of the first "key=value" line whose key is exactly <key>.
+# kv_without <file> <key>: every line of <file> except that key's. The key is compared as
+# text, never as a pattern, so a name or a path may hold any character.
+kv_get() {
+    [ -f "$1" ] || return 0
+    KV_KEY="$2=" awk 'index($0, ENVIRON["KV_KEY"]) == 1 { print substr($0, length(ENVIRON["KV_KEY"]) + 1); exit }' "$1"
 }
+kv_without() {
+    [ -f "$1" ] || return 0
+    KV_KEY="$2=" awk 'index($0, ENVIRON["KV_KEY"]) != 1' "$1"
+}
+
+# registry_lookup <name>: prints the config path for a registered study root, or nothing
+registry_lookup() { kv_get "$(registry_file)" "$1"; }
 
 # registry_names: prints every registered name, one per line
 registry_names() {
@@ -40,6 +48,28 @@ registry_upsert() {
     printf '%s=%s\n' "$1" "$2" >> "$tmp"
     mv "$tmp" "$f"
     chmod 600 "$f"
+}
+
+# registry_remove <name>: drops the line for <name> and keeps every other line. It changes
+# the registry only; no file in any study root is touched.
+registry_remove() {
+    f="$(registry_file)"
+    [ -f "$f" ] || return 0
+    tmp="$f.tmp.$$"
+    kv_without "$f" "$1" > "$tmp" || { rm -f "$tmp"; return 1; }
+    mv "$tmp" "$f"
+    chmod 600 "$f"
+}
+
+# registry_missing: the registered names whose study.config is not on this machine now, one
+# per line. Not there is not the same as gone: the folder may have been moved, or be on a
+# drive or a shared folder that is not connected. So nothing removes such an entry on its
+# own; write-config.sh --unregister does, when the learner says so.
+registry_missing() {
+    registry_names | while IFS= read -r rm_name; do
+        [ -n "$rm_name" ] || continue
+        [ -f "$(registry_lookup "$rm_name")" ] || printf '%s\n' "$rm_name"
+    done
 }
 
 # find_config [name]: with a name, the registry. Without: $STUDY_CONFIG, then walk up from
@@ -66,6 +96,7 @@ load_config() {
     ST_CONFIG="$1"
     ST_ROOT="$(cd "$(dirname "$1")" && pwd)"
     SUBJECTS_DIR=""; STUDY_NAME=""; LEARNER_NAME=""; REVIEW_INTERVALS=""; STUDY_FORMAT=""; AUTO_CHECKPOINT=""
+    HEALTH_CHECK_DAYS=""
     # shellcheck disable=SC1090
     . "$1"
     : "${SUBJECTS_DIR:=subjects}"
@@ -73,19 +104,29 @@ load_config() {
     : "${LEARNER_NAME:=}"
     : "${REVIEW_INTERVALS:=1 3 7 14 30}"
     case "$STUDY_FORMAT" in ""|*[!0-9]*) STUDY_FORMAT=1 ;; esac
+    case "$HEALTH_CHECK_DAYS" in ""|*[!0-9]*) HEALTH_CHECK_DAYS=7 ;; esac
     case "$SUBJECTS_DIR" in /*) ST_SUBJECTS="$SUBJECTS_DIR" ;; *) ST_SUBJECTS="$ST_ROOT/$SUBJECTS_DIR" ;; esac
     ST_ARCHIVE="$ST_ROOT/archive"
     ST_PACKETS="$ST_ROOT/packets"
 }
 
-# open_root [name]: find and load a study root, or exit 2 with a message that says what to do
+# open_root [name]: find and load a study root, or exit 2 with a message that says what to do:
+# none yet, several and none named, no such name, or registered and no longer where it was
 open_root() {
     cfg="$(find_config "${1:-}")"
     if [ -z "$cfg" ] || [ ! -f "$cfg" ]; then
-        if [ -n "${1:-}" ]; then
+        if [ -n "$cfg" ]; then
+            # Only the registry gives a path without checking it: the root is registered and
+            # its folder was moved, renamed or removed, or is on a drive that is not connected.
+            echo "study: the study root '${1:-$(registry_names | head -1)}' is registered at $(dirname "$cfg"), and its study.config is not there now. If the folder was moved or renamed, run write-config.sh --register <where it is now>. If it is on a drive or a shared folder that is not connected, connect it and try again." >&2
+        elif [ -n "${1:-}" ]; then
             echo "study: no study root named '$1'. Registered: $(registry_names | tr '\n' ' ')" >&2
         elif [ -n "$(registry_names)" ]; then
-            echo "study: more than one study root is registered; say which: $(registry_names | tr '\n' ' ')" >&2
+            or_gone="$(registry_missing | tr '\n' ' ' | sed 's/ $//')"
+            if [ -n "$or_gone" ]; then
+                or_gone="(not on this machine now: $or_gone; write-config.sh --register <directory> if its folder moved, write-config.sh --unregister <name> takes it off this machine's list)"
+            fi
+            echo "study: more than one study root is registered; say which: $(registry_names | tr '\n' ' ')$or_gone" >&2
         else
             echo "study: no study root yet. Create one with write-config.sh <directory>, or register one that is already on this machine with write-config.sh --register <directory>." >&2
         fi
@@ -172,6 +213,34 @@ sync_notes() {
     [ "$sn_n" -eq 0 ] || printf 'WARN%s%s change(s) are not saved to this study root'"'"'s history yet, so another machine cannot see them (git: not committed)\n' "$sn_tab" "$sn_n"
     sn_n="$(git -C "$sn_root" rev-list --count '@{u}..HEAD' 2>/dev/null)" || sn_n=0
     [ "${sn_n:-0}" -eq 0 ] || printf 'WARN%s%s saved checkpoint(s) have not been sent to your other machines yet (git: not pushed)\n' "$sn_tab" "$sn_n"
+    return 0
+}
+
+# --- the health check on its own -----------------------------------------------------------
+# overview.sh runs check-root.sh --notes for a study root at most once in HEALTH_CHECK_DAYS
+# days on each machine, and passes on what it prints. The date of the last run is kept
+# beside the registry, one "<study root directory>=YYYY-MM-DD" line per root: it is about
+# this machine, so it is never written inside a study root. Losing that file only means the
+# check runs again. Nothing here fails its caller.
+
+check_stamps() { printf '%s.checked' "$(registry_file)"; }
+
+# check_due: true when the loaded study root's check has not run on this machine in the
+# last HEALTH_CHECK_DAYS days. Never true when HEALTH_CHECK_DAYS is 0.
+check_due() {
+    [ "$HEALTH_CHECK_DAYS" -gt 0 ] || return 1
+    cd_last="$(kv_get "$(check_stamps)" "$ST_ROOT" 2>/dev/null || true)"
+    is_date "$cd_last" || return 0
+    cd_days="$(days_between "$cd_last" "$(today)")"
+    [ "$cd_days" -ge "$HEALTH_CHECK_DAYS" ] || [ "$cd_days" -lt 0 ]
+}
+
+# check_mark: record that the loaded study root's check ran today on this machine
+check_mark() {
+    cm_file="$(check_stamps)"; cm_tmp="$cm_file.tmp.$$"
+    # 2>/dev/null comes first, so a file that cannot be made is not reported either
+    { kv_without "$cm_file" "$ST_ROOT"; printf '%s=%s\n' "$ST_ROOT" "$(today)"; } 2>/dev/null > "$cm_tmp" \
+        && mv "$cm_tmp" "$cm_file" 2>/dev/null && chmod 600 "$cm_file" 2>/dev/null || rm -f "$cm_tmp" 2>/dev/null
     return 0
 }
 

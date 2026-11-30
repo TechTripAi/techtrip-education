@@ -3,7 +3,8 @@
 # session's directory is inside a study root, and is silent everywhere else. It never fails
 # a session: every path ends in exit 0.
 #
-# Usage: session-hook.sh start   print what overview.sh would note about the study root
+# Usage: session-hook.sh start   print the notes overview.sh gives in every session (the
+#                                health check is left to overview.sh, which runs it)
 #        session-hook.sh end     save a checkpoint, if the learner turned checkpoints on
 # The study root is found by walking up from $CLAUDE_PROJECT_DIR, or else the current
 # directory. The registry is not consulted, so a session elsewhere on the machine does

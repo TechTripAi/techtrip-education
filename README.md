@@ -44,6 +44,12 @@ files on your own computer, saving one each time you finish a sitting. Then "sho
 notes from last week" and "undo today's changes" work. It is off until you say yes, and
 you do not need to know how it is done.
 
+**It checks on itself.** At most once a week, when you start studying, it checks your
+study files and this machine's list of study roots, and tells you if something needs
+attention: a study folder that was moved, a plan it cannot read. It only reports and never
+changes or removes anything. Say "check my study files" to run it at any time.
+`HEALTH_CHECK_DAYS` in `study.config` sets how often; `0` stops it running on its own.
+
 You talk in plain words, or pick from the short menus it shows:
 
 - "I want to study Rust, plan it from scratch"
@@ -52,6 +58,7 @@ You talk in plain words, or pick from the short menus it shows:
 - "quiz me on phase A, hard"
 - "add this book as a source"
 - "show my subjects"
+- "check my study files"
 - "export my aws packet"
 - "pause here"
 - "show me this lesson as it was on Monday"
@@ -134,7 +141,8 @@ machine, or when a file was changed in two places, and stops nothing.
 ## What it writes
 
 Only inside the study root you choose: `study.config`, `overview.md`, the subject folders,
-and the `packets` and `archive` folders. Plus one line per study root in `~/.study-roots`.
+and the `packets` and `archive` folders. Plus one line per study root in `~/.study-roots`,
+and the date of its last health check in `~/.study-roots.checked`.
 With checkpoints on, the history is a `.git` folder and a `.gitignore` file inside the study
 root. Nothing leaves your machine: the plugin never pushes, pulls or contacts another
 computer. No secret is ever written to a file.

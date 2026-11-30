@@ -10,6 +10,7 @@ secret in it: AI tools read this file.
 | `SUBJECTS_DIR` | Where active subject directories live. Relative to the study root unless absolute. | `subjects` |
 | `LEARNER_NAME` | Optional. What the study partner calls the learner. | empty |
 | `REVIEW_INTERVALS` | Days until a step is next suggested for review, as it moves up a level after each review that goes well. After the last level no further review is suggested. | `1 3 7 14 30` |
+| `HEALTH_CHECK_DAYS` | The health check runs on its own at most once in this many days for this study root on each machine, and only reports. `0`: never on its own. See "The health check". | `7` |
 | `STUDY_FORMAT` | The format of this study root's files, a whole number. Written by the scripts; not a key to set. A file without it is format 1. | `1` |
 | `AUTO_CHECKPOINT` | Checkpoints: `1` on, `0` the learner said no, absent never asked. Set by `checkpoint.sh --enable` and `--disable`; see `checkpoints.md`. | absent |
 
@@ -36,7 +37,67 @@ being named.
 
 The registry holds absolute paths, so it belongs to one machine and is never synced.
 `write-config.sh --register <directory>` adds a study root that already exists to this
-machine's registry and changes no file in it.
+machine's registry and changes no file in it. `write-config.sh --unregister <name>` takes
+one off, by its exact name. It changes no file in any study root, and `--register` puts the
+root back.
+
+A name belongs to one study root on a machine, because the name is how a root is found
+from outside its folder. `write-config.sh` exits 3 and changes nothing when a new root, a
+root being registered or a root being renamed asks for a name that is registered to a
+different study root that is still there. Pass `STUDY_NAME=<another name>`, with `--force`
+when the folder already has a `study.config`.
+
+Two study roots that already share a name both keep working. The one the registry does not
+point at is found from inside its folder only, `check-root.sh` gives it a `registry` WARN
+row, and `write-config.sh <directory> KEY=value --force` still updates its settings without
+touching the registry. Giving it another name registers it.
+
+A registered study root whose folder is not where the registry has it is reported and is
+never removed by a script. A folder that was moved, a drive that is not connected and a
+folder that was deleted look the same from here, so the learner decides:
+
+| The folder | What to do |
+|---|---|
+| Was moved or renamed | `write-config.sh --register <directory>` on its new place. The entry under the same name is replaced. |
+| Is on a drive or a shared folder that is not connected | Connect it. Nothing else is needed. |
+| Is gone, or is no longer used on this machine | `write-config.sh --unregister <name>`. |
+
+Where it is reported:
+
+| When | What the scripts say |
+|---|---|
+| It is the only registered root, or it was named | Exit 2: the root's name, the place the registry has for it, and that its `study.config` is not there now. |
+| Several roots are registered, none was named, and the script was run outside a study root | Exit 2: "more than one study root is registered", the names, and which of them are not on this machine now. |
+| `check-root.sh`, and the health check on its own | A `registry: <name>` WARN row. |
+
+## The health check
+
+`check-root.sh` checks a study root and this machine's registry and prints one PASS, WARN
+or FAIL row per check. It reports and changes nothing. Run it at any time.
+
+It also runs on its own. `overview.sh`, which every session starts with, runs
+`check-root.sh --notes` at most once in `HEALTH_CHECK_DAYS` days for a study root on a
+machine, and prints what that finds as `overview: note: health check:` lines on stderr:
+
+- every FAIL row: a plan with no steps that parse or with a step number used twice, a
+  target date that is not a date, a missing subjects directory, a `REVIEW_INTERVALS` that
+  is not a list of days, a missing tool;
+- every registry warning: this study root is not registered on this machine, its name is
+  registered to another place, or another registered study root is not there now.
+
+A healthy study root gives no line. What `overview.sh` says in every session is not said
+again: the signs under "More than one machine", the format, and checkpoints that cannot be
+saved. The lines are information. Nothing is refused, changed or removed because of them.
+
+| To | Do |
+|---|---|
+| Run the check now | `check-root.sh` |
+| Change how often it runs on its own | `write-config.sh <directory> HEALTH_CHECK_DAYS=<days> --force` |
+| Stop it running on its own | The same, with `HEALTH_CHECK_DAYS=0`. `check-root.sh` still runs when asked. |
+
+The date of the last run is kept in `~/.study-roots.checked` (the registry's path with
+`.checked` added), one line per study root. It is about one machine, so it is never
+written in the study root and is never synced. Without that file the check runs again.
 
 ## More than one machine
 
