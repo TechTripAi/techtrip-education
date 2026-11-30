@@ -4,12 +4,15 @@
 # subjects, and it never opens a subject's lessons, sources or quizzes.
 #
 # Usage: overview.sh [--root <study root name>] [--date YYYY-MM-DD] [--stdout]
-#   --stdout prints the overview and writes nothing.
+#   --stdout prints the overview and writes nothing in the study root.
 # When the study root shows signs of having been changed in two places, holds work another
 # machine cannot see yet, or is in a different format from the one these scripts write, it
 # says so in "overview: note:" lines on stderr. They are information; the overview is
 # written all the same. One "overview: offer:" line appears while checkpoints could be kept
 # for this study root and the learner has not yet been asked.
+# At most once in HEALTH_CHECK_DAYS days for a study root on a machine, it also runs
+# check-root.sh --notes and passes on what that finds as "overview: note: health check:"
+# lines. A healthy root gives none. The date of that run is kept beside the registry.
 # Exit 2: no study root.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -61,6 +64,10 @@ cps="$(cp_state)"
 { format_note; sync_notes "$ST_ROOT" | cut -f2
   case "$cps" in broken*) printf 'checkpoints are turned on for this study root and cannot be saved here: %s\n' "$(printf '%s' "$cps" | cut -f3)" ;; esac
 } | sed 's/^/overview: note: /' >&2
+if check_due; then
+    bash "$SCRIPT_DIR/check-root.sh" "$ST_ROOT" --notes 2>/dev/null | sed 's/^/overview: note: health check: /' >&2 || true
+    check_mark
+fi
 if [ "$cps" = not-asked ]; then
     echo "overview: offer: checkpoints (a history of the study files, so earlier versions can be brought back) can be kept for this study root, and the learner has not been asked yet" >&2
 fi

@@ -3,6 +3,49 @@
 All notable changes to `techtrip-education` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- **The health check runs on its own.** `overview.sh`, which every session starts with,
+  runs `check-root.sh --notes` at most once in `HEALTH_CHECK_DAYS` days for a study root on
+  a machine, and prints what it finds as `overview: note: health check:` lines: every FAIL
+  row and every registry warning. A healthy study root gives none. It reports and changes
+  nothing. `HEALTH_CHECK_DAYS` is a new key in `study.config`: default 7, `0` never on its
+  own. The date of the last run is kept beside the registry in `~/.study-roots.checked`,
+  never in the study root.
+- `check-root.sh` has a `registry` row for every study root registered on the machine, with
+  a WARN for one whose folder is not there, and prints those rows when no study root can
+  be opened.
+- `write-config.sh --unregister <name>` takes one study root off the machine's registry
+  and changes no file in any study root. No script does this on its own.
+- `study-orientation` has a section on the health check.
+
+### Changed
+- A name belongs to one study root on a machine. `write-config.sh` exits 3 and changes
+  nothing when a new root, a root being registered or a root being renamed asks for a name
+  registered to a different study root that is still there. Before, the second root took
+  the first one's registry entry without a word. An entry whose folder is not there is
+  replaced, and the script says so. Two roots that already share a name keep working:
+  `--force` still updates the settings of either and leaves the registry alone.
+- The "more than one study root is registered" message says which of them are not on the
+  machine now.
+- A study root's name is compared as text in the registry, never as a pattern.
+
+### Updating
+- Existing study roots and registries need no change, and `STUDY_FORMAT` stays 1. A
+  `study.config` with no `HEALTH_CHECK_DAYS` line uses 7, so the health check starts
+  running on its own at the next session; a healthy study root says nothing.
+- A study root can be used by this version and an earlier one in turn. An earlier
+  `write-config.sh --force` writes `study.config` without `HEALTH_CHECK_DAYS`, which puts
+  the interval back to 7.
+
+### Fixed
+- A registered study root whose folder was moved, renamed or removed, or is on a drive that
+  is not connected, was reported as "more than one study root is registered" when it was
+  the only one, and as "no study root named" when it was named. The scripts now name the
+  root, give the place the registry still has for it, and say to run
+  `write-config.sh --register <directory>` on its new place. The exit code is still 2.
+
 ## [0.3.0] - 2026-11-19
 
 ### Added

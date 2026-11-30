@@ -95,6 +95,23 @@ chooses.
   repository, unmerged, uncommitted and unpushed work; `overview.sh` prints them as
   `overview: note:` lines on stderr and `check-root.sh` as `sync` rows. They are reports
   and never stop anything. Their wording is for a learner who does not know git.
+- A name belongs to one study root on a machine: `write-config.sh` exits 3 when a new
+  root, a root being registered or a root being renamed asks for a name registered to a
+  different root that is still there. A root that already shares its name keeps working:
+  `--force` still writes its settings and leaves the registry alone. A registered root
+  whose folder is not there is reported (the exit 2 messages of `open_root`, the
+  `registry` rows of `check-root.sh`) and never removed by a script, because a moved
+  folder, a drive that is not connected and a deleted folder look the same.
+  `write-config.sh --unregister <name>` removes one entry, and the skill runs it only on
+  the learner's word.
+- `check-root.sh` is the health check, for a study root and for the registry. It also runs
+  on its own: `overview.sh` calls `check-root.sh --notes` at most once in
+  `HEALTH_CHECK_DAYS` days (`study.config`, default 7, `0` never) for a root on a machine
+  and prints the result as `overview: note: health check:` lines. `--notes` prints FAIL
+  rows and registry warnings only, so a healthy root is silent and nothing `overview.sh`
+  says in every session is said twice. `check_due` and `check_mark` in `lib/resolve.sh`
+  keep the date of the last run in `<registry>.checked`, per machine and outside the
+  study root. The check reports; it never blocks, changes or removes anything.
 - `STUDY_FORMAT` in `study.config` is the format of a study root's files;
   `STUDY_FORMAT_CURRENT` in `lib/resolve.sh` is the one the scripts write. A root with no
   stamp is format 1. `format_note` reports a difference through the same notes, and
@@ -181,6 +198,8 @@ Always set `STUDY_ROOTS` to a scratch file when testing, so the real registry is
 - Anything the skill starts on its own is worded as an offer. No script or skill text
   blocks the learner, enforces an order, or reacts to a target date that has passed.
 - Nothing is deleted from a study root. Closing moves a subject; exporting copies.
+- No script takes a study root off the registry on its own, and the health check changes
+  nothing. A study root that is not there may only be out of reach.
 - `version` and `description` agree between `plugin.json` and `.claude-plugin/plugin.json`,
   the entry in `.claude-plugin/marketplace.json` carries the same version, and the
   CHANGELOG's first `## [x.y.z]` heading matches.

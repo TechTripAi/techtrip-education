@@ -1,6 +1,6 @@
 ---
 name: study-orientation
-description: "Teaching guide for the techtrip-education plugin: how to start a study root, plan a subject from a spec, syllabus or exam guide or from scratch, settle the mission and authoritative sources, work through lessons, jump between them or stop midway, get quizzed in easy, hard or expert mode, add sources, see every subject at once, export a Markdown packet, close and archive a subject, resume days later or in another AI tool, what each file in a subject folder is for, and how to run the scripts from a terminal. Hands you the exact prompts to type; it never studies, plans or changes files for you. Menu-style and re-runnable. Triggers on: study tour, study orientation, how do I use study-partner, how do I use the study partner, how do I add a subject, how does the study partner work, study skills help, walk me through the study workflow. Not for stories, sessions or second brains; those are other plugins' tours."
+description: "Teaching guide for the techtrip-education plugin: how to start a study root, plan a subject from a spec, syllabus or exam guide or from scratch, settle the mission and authoritative sources, work through lessons, jump between them or stop midway, get quizzed in easy, hard or expert mode, add sources, see every subject at once, export a Markdown packet, close and archive a subject, resume days later or in another AI tool, what each file in a subject folder is for, what the health check tells you, and how to run the scripts from a terminal. Hands you the exact prompts to type; it never studies, plans or changes files for you. Menu-style and re-runnable. Triggers on: study tour, study orientation, how do I use study-partner, how do I use the study partner, how do I add a subject, how does the study partner work, study skills help, walk me through the study workflow. Not for stories, sessions or second brains; those are other plugins' tours."
 ---
 
 # study-orientation: how to use your study partner
@@ -33,7 +33,8 @@ Rules for this tour:
 10. Resuming, another machine, another AI tool
 11. What is in a subject folder
 12. Running the scripts yourself
-13. Install and update
+13. The health check
+14. Install and update
 
 ## Section 1: what this is
 
@@ -244,7 +245,53 @@ the ones saved; both only read.
 `export-packet.sh "<subject>"` and `close-subject.sh "<subject>"` are also safe to run
 yourself; the first changes nothing in the subject, the second moves it to the archive.
 
-## Section 13: install and update
+## Section 13: the health check
+
+The study partner checks your study files, and this machine's list of study roots, on its
+own: at most once a week, when you start studying. It tells you what it found in plain
+words and carries on with what you asked for. It never changes, moves or removes anything,
+and when all is well it says nothing. Ask for a check at any time:
+
+**Prompt: type into your AI tool**
+```
+check my study files
+```
+
+Expect: that all is well, or a short list of what needs attention. The usual ones:
+
+| It tells you | What it means | What to say |
+|---|---|---|
+| A study root is not where it was | Its folder was moved or renamed, is on a drive that is not connected, or was deleted | "my <name> study files are now in <folder>"; or connect the drive; or "take <name> off the list" |
+| A name is already in use | Two study roots on one machine cannot share a name | "call the new one <another name>" |
+| A plan or a target date cannot be read | A file was edited into a shape the scripts cannot read | "fix the plan for <subject>" |
+
+Taking a study root off the list changes one line on this machine and none of your study
+files. It is done only when you say so, and "my study files are in <folder>" puts the root
+back.
+
+To change how often the check runs on its own, or to stop it:
+
+**Prompt: type into your AI tool**
+```
+run the health check every <number> days
+stop running the health check on its own
+```
+
+"The health check" and "The registry" in `references/config-keys.md` have the detail. The
+same from a terminal:
+
+**Shell: run in your terminal**
+```
+bash <skill folder>/scripts/check-root.sh
+bash <skill folder>/scripts/write-config.sh --unregister <study root name>
+bash <skill folder>/scripts/write-config.sh <study root folder> HEALTH_CHECK_DAYS=<days> --force
+```
+
+Expect: a health table; a line saying the root is off this machine's list and where it
+was; the study root's settings written again with the new number of days, where `0` means
+never on its own.
+
+## Section 14: install and update
 
 The plugin is installed from the TechTrip-AI-plugins catalog:
 

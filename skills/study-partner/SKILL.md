@@ -35,16 +35,19 @@ Run `bash <scripts>/overview.sh --stdout`. It prints one status line per active 
   `bash <scripts>/write-config.sh <directory> STUDY_NAME=<name> [LEARNER_NAME=<name>]`.
 - Exit 2 with "more than one study root": show the names, ask which, then pass
   `--root <name>` to the scripts or use `<name>:<subject>` references.
-- The learner says their study files are already on this machine, for example synced from
-  another one: `bash <scripts>/write-config.sh --register <directory>` adds that study root
-  here and changes nothing in it.
+- Exit 2 with "is not there now", or a root listed as "not on this machine now": its folder
+  was moved, is not connected, or is gone. Say so and offer the ways out in "The registry"
+  in `references/config-keys.md`. Take a root off the list only when the learner says to.
+- The learner's study files are already on this machine, for example synced from another
+  one: `bash <scripts>/write-config.sh --register <directory>` adds that root, unchanged.
 
 Lines on stderr that start `overview: note:` mean the study root may have been changed in
 two places, was last worked on from another machine, holds work another machine cannot see
-yet, or was written by a different version of this plugin. Tell the learner what they say
-in plain words and carry on with what they asked for; resolving and syncing are theirs to
-do or to ask for. When a note says to update the plugin, give the update command for the
-tool you are running in. See "More than one machine" in `references/config-keys.md`.
+yet, or was written by a different version of this plugin; a `health check:` note is from
+the health check the scripts run every few days. Say them in plain words and carry on with
+what the learner asked for; resolving and syncing are theirs to do or to ask for. When a
+note says to update the plugin, give the update command for the tool you are running in.
+See "More than one machine" and "The health check" in `references/config-keys.md`.
 
 A line that starts `overview: offer:` means checkpoints, a history of the study files, can
 be kept and the learner has not been asked. Ask once, as `references/checkpoints.md` says,
@@ -149,9 +152,9 @@ section 4, and say in three or four lines where things stand: lessons in progres
 each stopped, steps done, anything suggested for review, and the target date if there is
 one. Then show the menu for the subject, or carry on with what the learner names.
 
-`bash <scripts>/check-root.sh` reports the health of the study root and is safe to run at
-any time. With `--upgrade` it brings a study root written by an older version up to date;
-offer that when a note says the root is in an older format.
+`bash <scripts>/check-root.sh` is the health check. It only reports; run it whenever the
+learner asks. With `--upgrade` it brings a study root written by an older version up to
+date; offer that when a note says the root is in an older format.
 
 When the learner asks to see an earlier version of a file, to bring one back or to undo
 changes, read `references/checkpoints.md`.

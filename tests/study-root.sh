@@ -251,6 +251,125 @@ printf '<<<<<<< HEAD\n' >> "$C/subjects/rust/progress.md"
 has "check-root names a file with merge markers" "$(bash "$S/check-root.sh" "$C" || true)" "subjects/rust/progress.md holds unresolved merge markers"
 is "merge markers in the ledger are a failure" "$(code bash "$S/check-root.sh" "$C")" 1
 
+# --- a registered study root whose folder was moved: say so, and --register puts it right
+G="$T/registry3"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/before" STUDY_NAME=Moved >/dev/null
+mv "$T/before" "$T/after"
+gone="$(STUDY_ROOTS="$G" bash "$S/overview.sh" --stdout 2>&1 || true)"
+has "a moved root is reported with the place it was registered at" "$gone" "the study root 'moved' is registered at $T/before"
+has "a moved root's message says how to register it again" "$gone" "write-config.sh --register"
+hasnt "one moved root is not reported as several roots" "$gone" "more than one study root"
+is "a moved root exits 2" "$(code env STUDY_ROOTS="$G" bash "$S/overview.sh" --stdout)" 2
+gone="$(STUDY_ROOTS="$G" bash "$S/overview.sh" --root moved --stdout 2>&1 || true)"
+has "a moved root is reported the same way when named" "$gone" "the study root 'moved' is registered at $T/before"
+hasnt "a moved root that is named is not reported as unknown" "$gone" "no study root named"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" --register "$T/after" >/dev/null
+is "--register replaces a moved root's entry" "$(cat "$G")" "moved=$T/after/study.config"
+has "a root registered again is found from outside it" "$(STUDY_ROOTS="$G" bash "$S/overview.sh" --stdout 2>/dev/null)" "# Study overview: moved"
+
+# --- one name per study root on a machine
+G="$T/registry4"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/one/study" >/dev/null
+is "a second root with a name in use is refused" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/two/study")" 3
+has "the refusal names the root that has the name" "$(STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/two/study" 2>&1 || true)" "already used on this machine by the study root at $T/one/study"
+is "the first root keeps its entry" "$(cat "$G")" "study=$T/one/study/study.config"
+absent "a refused root leaves no folder behind" "$T/two/study"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/two/study" STUDY_NAME=second >/dev/null
+has "another name is accepted" "$(cat "$G")" "second=$T/two/study/study.config"
+cp -R "$T/one/study" "$T/three"
+is "--register refuses a name in use by another root" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" --register "$T/three")" 3
+STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/three" STUDY_NAME=third --force >/dev/null
+has "--force with another name registers the root" "$(cat "$G")" "third=$T/three/study.config"
+is "renaming to a name in use is refused" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/three" STUDY_NAME=second --force)" 3
+has "a refused rename changes nothing" "$(cat "$T/three/study.config")" "STUDY_NAME='third'"
+is "registering the same root again is accepted" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" --register "$T/one/study")" 0
+# two roots that already share a name, as an earlier version allowed: settings stay open to change
+cp -R "$T/one/study" "$T/twin"
+is "settings of a root that shares its name can still be changed" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/twin" LEARNER_NAME=Twin --force)" 0
+has "the change is written" "$(cat "$T/twin/study.config")" "LEARNER_NAME='Twin'"
+has "the registered root keeps the name" "$(cat "$G")" "study=$T/one/study/study.config"
+has "the root that is not registered is told so" "$(STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/twin" LEARNER_NAME=Twin --force 2>&1 >/dev/null)" "not registered on this machine: the name 'study' is used by the study root at $T/one/study"
+has "check-root says the same, as a warning" "$(STUDY_ROOTS="$G" bash "$S/check-root.sh" "$T/twin")" "WARN  registry                     the name study is registered to another study root"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" "$T/twin" STUDY_NAME=twin --force >/dev/null
+has "another name registers it" "$(cat "$G")" "twin=$T/twin/study.config"
+
+# --- a root that is not there among several, and taking one off this machine's list
+mv "$T/two/study" "$T/two/elsewhere"
+gone="$(STUDY_ROOTS="$G" bash "$S/overview.sh" --stdout 2>&1 || true)"
+has "several roots still ask which" "$gone" "more than one study root is registered; say which:"
+has "the one that is not there is named" "$gone" "not on this machine now: second;"
+rows="$(STUDY_ROOTS="$G" bash "$S/check-root.sh" --root study)"
+has "check-root lists every registered root" "$rows" "PASS  registry: third"
+has "check-root warns about a root that is not there" "$rows" "WARN  registry: second"
+is "a root that is not there is a warning, not a failure" "$(code env STUDY_ROOTS="$G" bash "$S/check-root.sh" --root study)" 0
+has "with no root to open, check-root still shows the registry" "$(STUDY_ROOTS="$G" bash "$S/check-root.sh" 2>/dev/null || true)" "WARN  registry: second"
+is "with no root to open, check-root exits 2" "$(code env STUDY_ROOTS="$G" bash "$S/check-root.sh")" 2
+is "--unregister needs a registered name" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" --unregister nobody)" 2
+is "--unregister does not read a name as a pattern" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" --unregister '.*')" 2
+is "--unregister takes nothing else" "$(code env STUDY_ROOTS="$G" bash "$S/write-config.sh" --unregister second --force)" 1
+has "--unregister says where the root was" "$(STUDY_ROOTS="$G" bash "$S/write-config.sh" --unregister second)" "It was at $T/two/study"
+hasnt "--unregister removes the entry" "$(cat "$G")" "second="
+has "--unregister keeps the other entries" "$(cat "$G")" "third=$T/three/study.config"
+exists "--unregister leaves the study files alone" "$T/two/elsewhere/study.config"
+STUDY_ROOTS="$G" bash "$S/write-config.sh" --register "$T/two/elsewhere" >/dev/null
+has "--register puts a root back" "$(cat "$G")" "second=$T/two/elsewhere/study.config"
+
+# --- the health check on its own: at most once in HEALTH_CHECK_DAYS days, and only what needs attention
+H="$T/registry5"; P="$T/hc"
+STUDY_ROOTS="$H" bash "$S/write-config.sh" "$P" STUDY_NAME=hc >/dev/null
+has "a new root has the default interval" "$(cat "$P/study.config")" "HEALTH_CHECK_DAYS='7'"
+hc() { (cd "$P" && STUDY_ROOTS="$H" STUDY_TODAY="$1" bash "$S/overview.sh" --stdout 2>&1 >/dev/null) | grep 'health check:' || true; }
+is "a healthy root gives no health check note" "$(hc 2026-11-13)" ""
+exists "the date of the check is kept beside the registry" "$H.checked"
+is "nothing about the check is written in the study root" "$(ls -A "$P" | tr '\n' ' ')" "study.config subjects "
+printf 'ghost=%s\n' "$T/ghost/study.config" >> "$H"
+is "within the interval nothing more is said" "$(hc 2026-11-19)" ""
+has "after the interval the check runs again" "$(hc 2026-11-20)" "overview: note: health check: registry: ghost: registered at $T/ghost, which is not there now"
+is "and then waits again" "$(hc 2026-11-21)" ""
+STUDY_ROOTS="$H" STUDY_CONFIG="$P/study.config" bash "$S/new-subject.sh" "Broken Plan" --slug broken >/dev/null
+printf '# Broken Plan: study plan\n\nNo steps here.\n' > "$P/subjects/broken/plan.md"
+has "a failure is passed on too" "$(hc 2026-12-01)" "overview: note: health check: subject: broken: plan.md has no steps that parse"
+STUDY_ROOTS="$H" bash "$S/write-config.sh" "$P" HEALTH_CHECK_DAYS=0 --force >/dev/null
+is "0 stops the check running on its own" "$(hc 2027-01-01)" ""
+has "check-root still runs when asked" "$(cd "$P" && STUDY_ROOTS="$H" bash "$S/check-root.sh" || true)" "FAIL  subject: broken"
+is "HEALTH_CHECK_DAYS must be a whole number" "$(code env STUDY_ROOTS="$H" bash "$S/write-config.sh" "$P" HEALTH_CHECK_DAYS=weekly --force)" 1
+STUDY_ROOTS="$H" bash "$S/write-config.sh" "$P" HEALTH_CHECK_DAYS=2 --force >/dev/null
+is "a shorter interval: not yet due" "$(hc 2026-12-02)" ""
+has "a shorter interval: due" "$(hc 2026-12-03)" "health check: registry: ghost"
+
+# --- a study root and a registry written by the version before the health check ran on its own
+V="$T/registry6"; O="$T/before-check"
+mkdir -p "$O/subjects"
+cat > "$O/study.config" <<'CONFIG'
+# study.config: settings for the study-partner skill.
+STUDY_NAME='earlier'
+SUBJECTS_DIR='subjects'
+LEARNER_NAME='Learner'
+REVIEW_INTERVALS='1 3 7 14 30'
+STUDY_FORMAT='1'
+AUTO_CHECKPOINT='0'
+CONFIG
+printf 'earlier=%s\n' "$O/study.config" > "$V"
+earlier="$(cat "$O/study.config")"
+is "an earlier root opens from any directory" "$(code env STUDY_ROOTS="$V" bash "$S/overview.sh" --stdout)" 0
+is "an earlier healthy root gets no note" "$(STUDY_ROOTS="$V" bash "$S/overview.sh" --stdout 2>&1 >/dev/null)" ""
+is "opening an earlier root changes nothing in it" "$(cat "$O/study.config")" "$earlier"
+is "an earlier root passes the health check" "$(code env STUDY_ROOTS="$V" bash "$S/check-root.sh")" 0
+STUDY_ROOTS="$V" bash "$S/write-config.sh" "$O" LEARNER_NAME=Someone --force >/dev/null
+after="$(cat "$O/study.config")"
+has "--force on an earlier root keeps its name" "$after" "STUDY_NAME='earlier'"
+has "--force on an earlier root keeps the checkpoint answer" "$after" "AUTO_CHECKPOINT='0'"
+has "--force on an earlier root gives it the default interval" "$after" "HEALTH_CHECK_DAYS='7'"
+is "an earlier registry entry is kept as it was" "$(cat "$V")" "earlier=$O/study.config"
+
+# --- the date of the check cannot be saved: nothing fails and nothing is said about it
+if mkdir "$T/locked" && STUDY_ROOTS="$T/locked/registry" bash "$S/write-config.sh" "$T/lockroot" STUDY_NAME=locked >/dev/null && chmod 555 "$T/locked" && ! ( : > "$T/locked/probe" ) 2>/dev/null; then
+    is "overview works when the date cannot be saved" "$(code env STUDY_ROOTS="$T/locked/registry" bash "$S/overview.sh" --stdout)" 0
+    is "and says nothing about it" "$(STUDY_ROOTS="$T/locked/registry" bash "$S/overview.sh" --stdout 2>&1 >/dev/null | grep -v 'overview: offer:' || true)" ""
+    absent "and leaves no temporary file" "$T/locked/registry.checked"
+fi
+chmod 755 "$T/locked" 2>/dev/null || true
+
 # --- the format of a study root, and the upgrade path
 F="$T/old"
 mkdir -p "$F/subjects"
