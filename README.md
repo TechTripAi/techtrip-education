@@ -6,7 +6,7 @@
 
 **[Install and update](#install-and-update):** [Claude Code](#claude-code) · [GitHub Copilot CLI](#github-copilot-cli) · [Codex](#codex) · [Grok Build](#grok-build) · [Gemini CLI and other tools](#gemini-cli-and-other-tools)
 
-> **Status: currently under test as a first release, RC1 (version 0.4.0).** It works and is
+> **Status: currently under test as a first release, RC1 (version 0.4.1).** It works and is
 > installable, but expect rough edges and changes while it is being tried on real study
 > subjects. Reports of anything that goes wrong are welcome as issues on this repository.
 
