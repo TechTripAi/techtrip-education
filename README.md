@@ -4,7 +4,9 @@
   <img src="img/FellowshipOfTheAgents-bold-Education.png" alt="techtrip-education: a study partner for certifications, training and any topic, from TechTrip AI" width="100%" />
 </p>
 
-> **Status: currently under test as a first release, RC1 (version 0.4.0).** It works and is
+**[Install and update](#install-and-update)** for Claude Code, GitHub Copilot CLI, Codex, Grok Build, Gemini CLI and other tools
+
+> **Status: currently under test as a first release, RC1 (version 0.4.1).** It works and is
 > installable, but expect rough edges and changes while it is being tried on real study
 > subjects. Reports of anything that goes wrong are welcome as issues on this repository.
 
@@ -73,7 +75,11 @@ How you use it is up to you. The plugin sets no limits on the kind of help you a
 - **`study-orientation`**: a menu-style tour that hands you the prompts to type and never
   runs anything. Try "give me the study tour", or `/techtrip-education:study-orientation`.
 
-## Install
+## Install and update
+
+The plugin is installed from the
+[TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins) catalog. In Claude
+Code:
 
 ```
 /plugin marketplace add TechTripAi/TechTrip-AI-plugins
@@ -81,53 +87,24 @@ How you use it is up to you. The plugin sets no limits on the kind of help you a
 /techtrip-education:study-orientation
 ```
 
-The first line registers the TechTrip catalog, the second installs the plugin, the third
-starts its tour.
+The first line registers the catalog, the second installs the plugin, the third starts its
+tour. In the other tools, typed in a terminal:
 
-## Other AI tools
+| Tool | Add the catalog once | Install |
+|---|---|---|
+| GitHub Copilot CLI | `copilot plugin marketplace add TechTripAi/TechTrip-AI-plugins` | `copilot plugin install techtrip-education@TechTrip-AI-plugins` |
+| Codex | `codex plugin marketplace add TechTripAi/TechTrip-AI-plugins` | `codex plugin add techtrip-education@TechTrip-AI-plugins` |
+| Grok Build | `grok plugin marketplace add TechTripAi/TechTrip-AI-plugins` | `grok plugin install techtrip-education --trust` |
+| Gemini CLI and other tools | No catalog; the skills CLI reads this repository | `npx skills add TechTripAi/techtrip-education -g` |
 
-The two folders under `skills/` are plain Agent Skills, and `study-partner` carries its own
-scripts, role guidance and format references, so it works in any tool that reads a skills
-folder. One command installs both skills for Cursor, Codex, Gemini CLI and other tools:
+**Updating, uninstalling and the notes for each tool are in the catalog's
+[install reference](https://github.com/TechTripAi/TechTrip-AI-plugins/blob/main/docs/install.md).** Install the plugin by one route per tool: a second copy
+leaves the bare skill name pointing at whichever loaded first.
 
-```
-npx skills add TechTripAi/techtrip-education -g
-```
+The plugin carries two small session hooks, described in [What it writes](#what-it-writes).
+Claude Code runs them; other tools may not, and nothing depends on them.
 
-It asks which tools to install for. `-g` installs for your user account; leave it off to
-install into the current project only. Requires Node.js. `npx skills update -g` picks up
-later releases.
-
-To install for one tool only:
-
-- **Gemini CLI only.** Gemini CLI installs from the repository itself, into
-  `~/.gemini/skills`, which no other tool reads:
-
-  ```
-  gemini skills install https://github.com/TechTripAi/techtrip-education.git --path skills
-  ```
-
-  Add `--scope workspace` to install into the current project only. Requires Gemini CLI
-  0.68.0 or later.
-
-- **Cursor only.** Name the tool with `-a`:
-
-  ```
-  npx skills add TechTripAi/techtrip-education -g -a cursor
-  ```
-
-  With `-g` the skills go to `~/.agents/skills`, a shared folder that other tools also
-  read. To keep them to Cursor in one project, leave `-g` off and run the command in that
-  project.
-
-Gemini CLI uses its own authentication, which this plugin does not configure. Set it up
-with a Gemini API key on a project that has billing enabled; the free tier's daily request
-limit is too low for a planning session. See
-[Google's API key instructions](https://ai.google.dev/gemini-api/docs/api-key). Never store
-the key in a study root.
-
-Do not keep a second copy of a skill in another skills directory; two copies leave the bare
-name pointing at whichever loaded first.
+## One study root, several tools and machines
 
 A study root set up in one tool works in the others. Its files are plain text, and the
 registry of study roots (`~/.study-roots`) is per user, not per tool.
@@ -147,7 +124,7 @@ With checkpoints on, the history is a `.git` folder and a `.gitignore` file insi
 root. Nothing leaves your machine: the plugin never pushes, pulls or contacts another
 computer. No secret is ever written to a file.
 
-In Claude Code the plugin also runs two small hooks, which do nothing unless the session
+Where the tool runs plugin hooks, as Claude Code does, the plugin also runs two small hooks, which do nothing unless the session
 was started inside a study root: one passes on what the scripts have to say about the
 study root when a session starts, the other saves a checkpoint when a session closes, if
 checkpoints are on.
@@ -158,19 +135,7 @@ checkpoints are on.
 CI matrix is green. `git` only if you turn checkpoints on; without it they are never
 offered.
 
-## Updating
-
-Update the plugin the way you installed it:
-
-| Installed with | Update with |
-|---|---|
-| Claude Code, from the catalog | `/plugin update techtrip-education@TechTrip-AI-plugins`, then `/reload-plugins` or a new session |
-| Copilot CLI, from the catalog | `copilot plugin marketplace update`, then `copilot plugin update techtrip-education` |
-| `npx skills add` (Cursor, Codex, Gemini CLI and others) | `npx skills update -g` |
-| A clone | `git pull` |
-
-Copilot CLI updates a catalog you added yourself only when you run those commands, unless
-you set `autoUpdate: true` on the catalog's entry in your Copilot user settings.
+## When the plugin is updated
 
 Your study files do not need updating when the plugin does. If a later release ever changes
 a file format, the study partner says so when it next shows your subjects and offers to
@@ -197,7 +162,7 @@ claude plugin validate .   # Claude Code's own manifest check
 To try a clone in another tool, link its skill folders in place of the `npx` install:
 `gemini skills link /path/to/techtrip-education/skills` for Gemini CLI (0.68.0 or later), or
 symlink each folder under `skills/` into the tool's skills directory, such as
-`~/.cursor/skills/`.
+`~/.agents/skills/`.
 
 Maintainer conventions are in `docs/conventions.md`; decisions about this repository are in
 `docs/decisions/`.

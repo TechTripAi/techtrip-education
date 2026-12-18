@@ -14,7 +14,7 @@ education skills are added beside them over time.
 One tree carries an Agent Plugins 1.0.0 manifest at `plugin.json`, a Claude Code manifest at
 `.claude-plugin/plugin.json`, and plain `skills/<name>/SKILL.md` folders (Agent Skills
 format). Released; listed in the TechTrip catalog as `techtrip-education`, category
-`education`. Users install it from there (README "Install").
+`education`. Users install it from there (README "Install and update").
 
 Install a checkout for development (it loads in place):
 ```
@@ -178,8 +178,8 @@ Always set `STUDY_ROOTS` to a scratch file when testing, so the real registry is
 - The tour skill is `study-orientation`. Its name is unique across TechTrip plugins and its
   description carries "tour" and "how do I use" (the catalog's `docs/packaging.md`).
 - `description` is at most 1024 characters (Copilot CLI silently skips longer skills).
-- SKILL.md frontmatter uses only Agent Skills spec keys plus the Claude Code extensions
-  `argument-hint` and `disable-model-invocation`. Both skills stay model-invocable: plain
+- SKILL.md frontmatter uses only Agent Skills spec keys. No Claude Code extension such as
+  `argument-hint`: Copilot CLI refuses to load a skill that carries one. Both skills stay model-invocable: plain
   language such as "let's study sci 101" must reach `study-partner`.
 - Every format is described once, in `skills/study-partner/references/`. `SKILL.md`, the
   role files and `study-orientation` point there and never paste a ledger, plan or brief

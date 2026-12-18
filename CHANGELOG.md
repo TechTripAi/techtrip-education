@@ -3,6 +3,29 @@
 All notable changes to `techtrip-education` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.1] - 2026-12-18
+
+### Fixed
+- **`study-partner` now loads in GitHub Copilot CLI.**
+  Its frontmatter carried `argument-hint`, a Claude Code key that is not part of Agent Skills.
+  Copilot CLI 1.0.128 refuses to load a skill with such a key and still reports the plugin
+  as installed, so only the tour was usable there. The key is removed; what the skill takes
+  as an argument is in its description. Nothing else about the skill changed.
+
+### Changed
+- **The README has one short "Install and update" section, linked from the top of the page.**
+  It gives the Claude Code commands, a table of install commands for GitHub Copilot CLI,
+  Codex, Grok Build and the `npx skills` route for Gemini CLI and other tools, and a link
+  to the catalog's install reference for updating and uninstalling. It replaces the
+  separate "Install", "Other AI tools" and "Updating" sections. The README
+  also says which tools run the two session hooks, and that nothing depends on them.
+- **`scripts/check.sh` fails on any frontmatter key outside Agent Skills** (`name`,
+  `description`, `license`, `compatibility`, `metadata`, `allowed-tools`), and runs the
+  Agent Skills reference validator on the skill files as shipped. It used to strip
+  `argument-hint` before validating, which is how the Copilot CLI failure went unseen.
+  `docs/conventions.md`, `AGENTS.md` and `CLAUDE.md` state the rule.
+- The tour, `study-orientation`, points at the new README section for the other tools.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

@@ -302,7 +302,8 @@ The plugin is installed from the TechTrip-AI-plugins catalog:
 ```
 
 Update with `/plugin update techtrip-education@TechTrip-AI-plugins`, then start a new
-session. The README in the plugin repository has the update command for Copilot CLI and
-every other tool, under "Updating". Your study files do not need updating when the plugin
+session. The README in the plugin repository has the install commands for Copilot CLI,
+Codex, Grok Build, Gemini CLI and other tools, under "Install and update", and links to
+their update commands. Your study files do not need updating when the plugin
 does; if a release ever changes a file format, the study partner says so and offers to
 bring the study root up to date.
