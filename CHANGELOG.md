@@ -13,10 +13,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   as an argument is in its description. Nothing else about the skill changed.
 
 ### Changed
-- **The README has one "Install and update" section, linked from the top of the page.**
-  It gives the install, update and uninstall commands for Claude Code, GitHub Copilot CLI,
-  Codex and Grok Build, and the `npx skills` route for Gemini CLI and other tools. It
-  replaces the separate "Install", "Other AI tools" and "Updating" sections. The README
+- **The README has one short "Install and update" section, linked from the top of the page.**
+  It gives the Claude Code commands, a table of install commands for GitHub Copilot CLI,
+  Codex, Grok Build and the `npx skills` route for Gemini CLI and other tools, and a link
+  to the catalog's install reference for updating and uninstalling. It replaces the
+  separate "Install", "Other AI tools" and "Updating" sections. The README
   also says which tools run the two session hooks, and that nothing depends on them.
 - **`scripts/check.sh` fails on any frontmatter key outside Agent Skills** (`name`,
   `description`, `license`, `compatibility`, `metadata`, `allowed-tools`), and runs the
