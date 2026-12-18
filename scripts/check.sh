@@ -27,6 +27,8 @@ for skill in skills/*/; do
     len=${#desc}
     [ "$len" -le 1024 ] && ok "$name: description $len chars" || fail "$name: description $len chars (max 1024)"
     grep -q '^disable-model-invocation: true' "$md" && fail "$name: must stay model-invocable" || ok "$name: model-invocable"
+    extra="$(awk 'NR==1{next} /^---/{exit} /^[A-Za-z_-]+:/{k=$0; sub(/:.*/,"",k); if (k !~ /^(name|description|license|compatibility|metadata|allowed-tools)$/) printf "%s ", k}' "$md")"
+    [ -z "$extra" ] && ok "$name: only Agent Skills frontmatter keys" || fail "$name: frontmatter key Copilot CLI refuses to load: $extra(Agent Skills keys only)"
     grep -q "\*\*\`$name\`\*\*" README.md && ok "$name: listed in README" || fail "$name: not in README Skills included"
     if [ "$name" != "$tour" ] && [ -f "skills/$tour/SKILL.md" ]; then
         grep -q "$name" "skills/$tour/SKILL.md" && ok "$name: covered by $tour" || fail "$name: not mentioned in $tour"
@@ -62,15 +64,15 @@ if [ -f "$sp/SKILL.md" ]; then
     [ "$lines" -le 160 ] && ok "study-partner: SKILL.md is $lines lines" || warn "study-partner: SKILL.md is $lines lines; move detail into roles/ or references/"
 fi
 
-# 2d. Agent Skills spec conformance (reference validator), claude-only keys stripped.
-#     Stripped copies go under a fresh mktemp directory that the OS temp cleaner owns;
+# 2d. Agent Skills spec conformance (reference validator), on the files as shipped.
+#     The copies go under a fresh mktemp directory that the OS temp cleaner owns;
 #     nothing here deletes anything.
 if command -v uvx >/dev/null 2>&1; then
     tmp="$(mktemp -d "${TMPDIR:-/tmp}/tted-check.XXXXXX")"
     for skill in skills/*/; do
         name="$(basename "$skill")"
         mkdir -p "$tmp/$name"
-        awk 'NR==1{print; next} !fm && /^---/{fm=1} !fm && /^(argument-hint|disable-model-invocation):/{next} {print}' "$skill/SKILL.md" > "$tmp/$name/SKILL.md"
+        cp "$skill/SKILL.md" "$tmp/$name/SKILL.md"
         if out="$(uvx --from skills-ref agentskills validate "$tmp/$name" 2>&1)"; then ok "$name: Agent Skills spec"
         else fail "$name: Agent Skills spec"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     done

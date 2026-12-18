@@ -22,7 +22,11 @@ plugin are in the catalog's `docs/packaging.md` and are not repeated here.
 - `name`, `description` (at most 1024 characters; Copilot CLI silently skips longer ones).
 - Both skills are model-invoked and keep a rich trigger description so plain language
   reaches them.
-- `argument-hint` on anything that takes an argument.
+- No other key. Frontmatter carries Agent Skills keys only (`name`, `description`,
+  `license`, `compatibility`, `metadata`, `allowed-tools`). Copilot CLI 1.0.128 refuses to
+  load a skill that has any other key, including Claude Code's `argument-hint`, while
+  still reporting the plugin as installed (found 2026-12-18). What a skill takes as an
+  argument is said in its description. `check.sh` fails on any other key.
 
 ## Writing skill text
 - The learner never has to name a role, a file or a command. Skill text is written so the
