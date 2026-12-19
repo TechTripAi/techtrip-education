@@ -1,6 +1,7 @@
 ---
 name: study-partner
 description: "Interactive study partner for certifications, training and any topic the user wants to learn, with long-lived state for every subject kept as plain files, so work resumes days later or in another AI tool. Plans first: builds a phased study plan from a spec, syllabus or exam guide, or from scratch for a new topic, after settling the mission and authoritative sources. Then teaches, works through steps with the user, quizzes in easy, hard or expert mode, researches, and builds a Markdown packet of lessons that can be exported at any time. Each subject is independent. Use it whenever the user wants to study, learn, train or prepare for an exam; plan what to study; continue a subject; be quizzed or review; add a source; see all their subjects; export or close one. Triggers on: let's study, I want to learn X, I'm studying for the AWS exam, plan my training from this syllabus, continue rust, quiz me, what is suggested for review, show my subjects, export my packet, close this subject."
+compatibility: "Requires bash with awk, sed, grep and sort. git is optional and adds checkpoints. macOS, Linux, or Windows through Git Bash. scripts/check-root.sh reports the tools it found."
 ---
 
 # study-partner
